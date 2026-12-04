@@ -3,6 +3,7 @@ package com.fintech.expense_service.service;
 
 import com.fintech.expense_service.dto.ExpenseRequestDTO;
 import com.fintech.expense_service.dto.ExpenseResponseDTO;
+import com.fintech.expense_service.exception.ResourceNotFoundException;
 import com.fintech.expense_service.model.Expense;
 import com.fintech.expense_service.repository.ExpenseRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,6 +40,31 @@ public class ExpenseService {
             responseList.add(mapToResponseDTO(expense));
         }
         return responseList;
+    }
+
+    public ExpenseResponseDTO getExpenseById(Long id){
+        Expense expense = expenseRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Expense not found with id" + id));
+        return mapToResponseDTO(expense);
+    }
+
+    public ExpenseResponseDTO updateExpense(Long id, ExpenseRequestDTO resourceDTO){
+        Expense existingExpense = expenseRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Expense not found with id" + id));
+
+        existingExpense.setTitle(resourceDTO.getTitle());
+        existingExpense.setAmount(resourceDTO.getAmount());
+        existingExpense.setDate(resourceDTO.getDate());
+        existingExpense.setCategory(resourceDTO.getCategory());
+
+        Expense updateExpense = expenseRepository.save(existingExpense);
+        return mapToResponseDTO(updateExpense);
+    }
+
+    public void deleteExpense(Long id){
+        Expense existingExpense = expenseRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Expense not found with id" + id));
+        expenseRepository.delete(existingExpense);
     }
 
     private ExpenseResponseDTO mapToResponseDTO(Expense expense) {

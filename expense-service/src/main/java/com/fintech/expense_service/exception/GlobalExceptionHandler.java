@@ -36,4 +36,14 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
     }
 
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity< Map< String, Object> > handleResourceNotFoundException(ResourceNotFoundException ex){
+        Map< String, Object > errorResponse = new HashMap< String, Object>();
+        errorResponse.put("timestamp", LocalDateTime.now());
+        errorResponse.put("Status", HttpStatus.NOT_FOUND.value());
+        errorResponse.put("message", ex.getMessage());
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse);
+    }
+
 }
