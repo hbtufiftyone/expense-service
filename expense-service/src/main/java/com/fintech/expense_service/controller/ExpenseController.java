@@ -5,9 +5,11 @@ import com.fintech.expense_service.dto.ExpenseResponseDTO;
 import com.fintech.expense_service.service.ExpenseService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -45,6 +47,44 @@ public class ExpenseController {
         return ResponseEntity.ok(expenseService.updateExpense(id, requestDTO));
     }
 
+    @GetMapping("/user/{userId}")
+    public ResponseEntity< List< ExpenseResponseDTO > > getExpensesByUserId(@PathVariable Long userId){
+        return ResponseEntity.ok(expenseService.getExpensesByUserId(userId));
+    }
+
+    @GetMapping("/user/{userId}/category")
+    public ResponseEntity< List< ExpenseResponseDTO > > getExpensesByCategory(
+            @PathVariable Long userId,
+            @RequestParam String category){
+        return ResponseEntity.ok(expenseService.getExpensesByCategory(userId, category));
+    }
+
+    @GetMapping("/user/{userid}/date-range")
+    public ResponseEntity< List< ExpenseResponseDTO > > getExpensesByDateRange(
+            @PathVariable Long userId,
+            @RequestParam LocalDate startDate,
+            @RequestParam LocalDate endDate){
+        return ResponseEntity.ok(expenseService.getExpensesByDateRange(userId, startDate, endDate));
+    }
+
+    @GetMapping("/user/{userId}/paged")
+    public ResponseEntity<Page< ExpenseResponseDTO >> getExpensesByUserIdPaginated(
+            @PathVariable Long userId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size,
+            @RequestParam(defaultValue = "date") String sortBy,
+            @RequestParam(defaultValue = "desc") String sortDir) {
+
+        return ResponseEntity.ok(
+                expenseService.getExpensesByUserIdPaginated(userId, page, size, sortBy, sortDir)
+        );
+    }
+
+    @GetMapping("/user/{userId}/summary")
+    public ResponseEntity< Map< String, Object > > getExpenseSummary(@PathVariable Long userId){
+        return ResponseEntity.ok(expenseService.getExpenseSummary(userId));
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity< Map< String , String > > deleteExpense(@PathVariable Long id){
         expenseService.deleteExpense(id);
@@ -52,4 +92,5 @@ public class ExpenseController {
         response.put("message", "Expense deleted successfully");
         return ResponseEntity.ok(response);
     }
+
 }

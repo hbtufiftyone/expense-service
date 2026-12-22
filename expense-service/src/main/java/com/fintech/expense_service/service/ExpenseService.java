@@ -1,16 +1,24 @@
 package com.fintech.expense_service.service;
 
 
+import com.fintech.expense_service.dto.CategorySummaryDTO;
 import com.fintech.expense_service.dto.ExpenseRequestDTO;
 import com.fintech.expense_service.dto.ExpenseResponseDTO;
 import com.fintech.expense_service.exception.ResourceNotFoundException;
 import com.fintech.expense_service.model.Expense;
 import com.fintech.expense_service.repository.ExpenseRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class ExpenseService {
@@ -61,10 +69,56 @@ public class ExpenseService {
         return mapToResponseDTO(updateExpense);
     }
 
+    public List< ExpenseResponseDTO > getExpensesByUserId(Long userId){
+        return expenseRepository.findByUserId(userId)
+                .stream()
+                .map(this::mapToResponseDTO)
+                .toList();
+    }
+
+    public Page< ExpenseResponseDTO > getExpensesByUserIdPaginated(Long userId, int page, int size, String sortBy, String sortDir){
+        Sort sort = sortDir.equalsIgnoreCase("desc")
+                ? Sort.by(sortBy).descending()
+                : Sort.by(sortBy).ascending();
+
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        Page< Expense > expensePage = expenseRepository.findByUserId(userId, pageable);
+
+        return expensePage.map(this::mapToResponseDTO);
+    }
+
+    public List< ExpenseResponseDTO > getExpensesByCategory(Long userId, String category){
+        return expenseRepository.findByUserIdAndCategoryIgnoreCase(userId, category)
+                .stream()
+                .map(this::mapToResponseDTO)
+                .toList();
+    }
+
+    public List< ExpenseResponseDTO > getExpensesByDateRange(Long userId, LocalDate startDate, LocalDate endDate){
+        return expenseRepository.findByUserIdAndDateBetween(userId, startDate, endDate)
+                .stream()
+                .map(this::mapToResponseDTO)
+                .toList();
+    }
+
     public void deleteExpense(Long id){
         Expense existingExpense = expenseRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Expense not found with id" + id));
         expenseRepository.delete(existingExpense);
+    }
+
+    public Map< String , Object > getExpenseSummary(Long userId){
+        Double totalSpent = expenseRepository.getTotatExpenseByUserId(userId);
+        List <CategorySummaryDTO> categoryBreakdown = expenseRepository.getCategoryWiseSummary(userId);
+
+        Map< String, Object > summary = new HashMap< String, Object >();
+
+        summary.put("User Id", userId);
+        summary.put("total expense", totalSpent);
+        summary.put("category breakdown", categoryBreakdown);
+
+        return summary;
     }
 
     private ExpenseResponseDTO mapToResponseDTO(Expense expense) {
